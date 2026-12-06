@@ -23,6 +23,38 @@ interface Props {
   canEdit?: boolean;
 }
 
+export function ExpenseRows({ entries, onEdit, canEdit = true, showValues = true }: {
+  entries: IInvoice[];
+  onEdit?: Props['onEdit'];
+  canEdit?: boolean;
+  showValues?: boolean;
+}) {
+  return (
+    <Box component='ul' sx={{ listStyle: 'none', p: 0, m: 0 }}>
+      {entries.map(expense => (
+        <Box component='li' key={expense.id} sx={{ '& + li': { borderTop: '1px solid var(--border)' } }}>
+          <CardActionArea disabled={!onEdit || !canEdit || expense.pendingSync} onClick={() => onEdit?.(expense)}
+            aria-label={`Editar despesa: ${expense.invoiceCategory}${expense.description ? `, ${expense.description}` : ''}`}
+            sx={{
+              display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start', gap: 1,
+              px: { xs: 1.5, sm: 2 }, py: 1.5, textAlign: 'left',
+              transition: 'background-color .2s', '&:hover': { bgcolor: 'var(--subtle)' },
+            }}>
+            <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+              <Typography sx={{ fontSize: 13, fontWeight: 500, lineHeight: 1.5, color: 'var(--text)' }}>{expense.invoiceCategory || 'Sem categoria'}</Typography>
+              {expense.description && <Typography sx={{ mt: 0.4, fontSize: 12, fontWeight: 400, lineHeight: 1.5, color: 'var(--muted)' }}>{expense.description}</Typography>}
+              {expense.pendingSync && <Box sx={{ mt: 0.6 }}><PendingSyncChip /></Box>}
+            </Box>
+            <Typography sx={{ pt: 0.1, fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: 'var(--text)' }}>
+              {showValues ? formatterCurrency(expense.value) : '****'}
+            </Typography>
+          </CardActionArea>
+        </Box>
+      ))}
+    </Box>
+  );
+}
+
 function ExpenseGroup({ entries, highlight = false, onEdit, canEdit = true }: { entries: IInvoice[]; highlight?: boolean; onEdit?: Props['onEdit']; canEdit?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const detailsId = useId();
@@ -38,28 +70,7 @@ function ExpenseGroup({ entries, highlight = false, onEdit, canEdit = true }: { 
       </CardActionArea>
       <Collapse in={expanded} timeout='auto' id={detailsId}>
         <Divider sx={{ borderColor: 'var(--border)' }} />
-        <Box component='ul' sx={{ listStyle: 'none', p: 0, m: 0 }}>
-          {entries.map(expense => (
-            <Box component='li' key={expense.id} sx={{ '& + li': { borderTop: '1px solid var(--border)' } }}>
-              <CardActionArea disabled={!onEdit || !canEdit || expense.pendingSync} onClick={() => onEdit?.(expense)}
-                aria-label={`Editar despesa: ${expense.invoiceCategory}${expense.description ? `, ${expense.description}` : ''}`}
-                sx={{
-                  display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'start', gap: 1,
-                  px: { xs: 1.5, sm: 2 }, py: 1.5, textAlign: 'left',
-                  transition: 'background-color .2s', '&:hover': { bgcolor: 'var(--subtle)' },
-                }}>
-                <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                  <Typography sx={{ fontSize: 13, fontWeight: 500, lineHeight: 1.5, color: 'var(--text)' }}>{expense.invoiceCategory || 'Sem categoria'}</Typography>
-                  {expense.description && <Typography sx={{ mt: 0.4, fontSize: 12, fontWeight: 400, lineHeight: 1.5, color: 'var(--muted)' }}>{expense.description}</Typography>}
-                  {expense.pendingSync && <Box sx={{ mt: 0.6 }}><PendingSyncChip /></Box>}
-                </Box>
-                <Typography sx={{ pt: 0.1, fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: 'var(--text)' }}>
-                  {formatterCurrency(expense.value)}
-                </Typography>
-              </CardActionArea>
-            </Box>
-          ))}
-        </Box>
+        <ExpenseRows entries={entries} onEdit={onEdit} canEdit={canEdit} />
       </Collapse>
     </Paper>
   );
