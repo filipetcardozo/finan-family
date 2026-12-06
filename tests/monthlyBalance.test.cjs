@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Module = require('node:module');
 const ts = require('typescript');
+const dayjs = require('dayjs');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
@@ -75,9 +76,9 @@ function renderHome(expenses, showValues = true) {
     'next/head': empty,
     '../hooks/useAuth': { useProtectPage() {} },
     '../contexts/offlineSync': { useOfflineSync: () => ({ online: true }) },
-    '../contexts/expenses': { ExpensesContext: React.createContext({ monthlyExpenses: expenses, invoices: [investment(2000)], loadingGetInvoices: false }) },
+    '../contexts/expenses': { ExpensesContext: React.createContext({ expensesOfDay: [], monthlyExpenses: expenses, invoices: [investment(2000)], loadingGetInvoices: false }) },
     '../contexts/revenues': { RevenuesContext: React.createContext({ monthlyRevenues: 11500, loadingGetRevenues: false }) },
-    '../contexts/monthSelected': { MonthSelectedContext: React.createContext({ dateToAnalyze: { toDate: () => new Date(2026, 10, 1) } }) },
+    '../contexts/monthSelected': { MonthSelectedContext: React.createContext({ dateToAnalyze: dayjs('2026-11-01') }) },
     '../components/AppLayoutMobile': { LayoutMobile: ({ children }) => children },
     '../components/ExpensesPieChart': { PieChart: empty },
     '../components/MonthlyExpensesTimeline': { MonthlyExpensesTimeline: empty },

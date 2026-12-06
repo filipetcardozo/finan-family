@@ -14,6 +14,7 @@ import {
   Typography,
 } from '@mui/material';
 import Head from 'next/head';
+import dayjs from 'dayjs';
 import TrendingDownRoundedIcon from '@mui/icons-material/TrendingDownRounded';
 import TrendingUpRoundedIcon from '@mui/icons-material/TrendingUpRounded';
 import VisibilityOffRoundedIcon from '@mui/icons-material/VisibilityOffRounded';
@@ -27,7 +28,7 @@ import { ExpensesContext } from '../contexts/expenses';
 import { RevenuesContext } from '../contexts/revenues';
 import { LayoutMobile } from '../components/AppLayoutMobile';
 import { PieChart } from '../components/ExpensesPieChart';
-import { MonthlyExpensesTimeline } from '../components/MonthlyExpensesTimeline';
+import { ExpenseRows, MonthlyExpensesTimeline } from '../components/MonthlyExpensesTimeline';
 import { MonthlyExpenseCharts } from '../components/MonthlyExpenseCharts';
 import { useProtectPage } from '../hooks/useAuth';
 import { LoadingHomePage } from '../components/SkeletonLoadingHomePage';
@@ -95,7 +96,7 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon, accen
 export default function Home() {
   useProtectPage();
 
-  const { monthlyExpenses, invoices, loadingGetInvoices } = useContext(ExpensesContext);
+  const { expensesOfDay, monthlyExpenses, invoices, loadingGetInvoices } = useContext(ExpensesContext);
   const { loadingGetRevenues, monthlyRevenues } = useContext(RevenuesContext);
   const { dateToAnalyze } = useContext(MonthSelectedContext);
   const { online } = useOfflineSync();
@@ -104,6 +105,12 @@ export default function Home() {
   const [showValues, setShowValues] = useState(false);
   const [showFinancialHelp, setShowFinancialHelp] = useState(false);
   const [monthlyExpensesExpanded, setMonthlyExpensesExpanded] = useState(true);
+
+  const isCurrentMonth = dateToAnalyze.isSame(dayjs(), 'month');
+  const todaysExpenses = useMemo(
+    () => [...expensesOfDay].sort((left, right) => (right.addDate?.valueOf() ?? 0) - (left.addDate?.valueOf() ?? 0)),
+    [expensesOfDay],
+  );
 
   const monthlyBalance = useMemo(
     () => getMonthlyBalance(monthlyRevenues, monthlyExpenses, invoices),
@@ -350,6 +357,25 @@ export default function Home() {
                     </Stack>
                   </CardContent>
                 </Card>
+
+                {isCurrentMonth && (
+                  <Card component='section' aria-labelledby='today-expenses-heading' variant='outlined'
+                    sx={{ borderRadius: 4, borderColor: 'var(--border)', boxShadow: 'var(--shadow)' }}>
+                    <CardContent sx={{ p: { xs: 2, sm: 2.4 } }}>
+                      <Typography id='today-expenses-heading' component='h2'
+                        sx={{ fontSize: 18, fontWeight: 700, mb: 1, color: 'var(--text)' }}>
+                        Gastos de hoje
+                      </Typography>
+                      {todaysExpenses.length ? (
+                        <Box sx={{ border: '1px solid var(--border)', borderRadius: 3, overflow: 'hidden' }}>
+                          <ExpenseRows entries={todaysExpenses} onEdit={setEditingExpense} canEdit={online} showValues={showValues} />
+                        </Box>
+                      ) : (
+                        <Typography sx={{ fontSize: 13, color: 'var(--muted)' }}>Nenhum gasto avulso hoje.</Typography>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
 
                 <Card
                   variant='outlined'

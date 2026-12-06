@@ -80,3 +80,46 @@ test('past months, year boundaries and the last day of the current month include
   assert.equal(buildMonthlyExpenseAnalysis([], dayjs('2025-12-01'), dayjs('2026-01-05')).days.length, 31);
   assert.equal(buildMonthlyExpenseAnalysis([], dayjs('2024-02-01'), dayjs('2026-11-05')).days.length, 29);
 });
+
+function renderHome({ selectedMonth = dayjs(), todaysExpenses = [], invoices = todaysExpenses } = {}) {
+  const Module = require('node:module');
+  const filename = require.resolve('../src/pages/index.tsx');
+  const instance = new Module(filename, module);
+  instance.filename = filename;
+  instance.paths = module.paths;
+  const deps = {
+    '../contexts/expenses': { ExpensesContext: React.createContext({ expensesOfDay: todaysExpenses, invoices, monthlyExpenses: 0 }) },
+    '../contexts/revenues': { RevenuesContext: React.createContext({ monthlyRevenues: 0 }) },
+    '../contexts/monthSelected': { MonthSelectedContext: React.createContext({ dateToAnalyze: selectedMonth }) },
+    '../contexts/offlineSync': { useOfflineSync: () => ({ online: true }) },
+    '../hooks/useAuth': { useProtectPage: () => {} },
+    '../components/AppLayoutMobile': { LayoutMobile: ({ children }) => children },
+    '../components/ModalAddInvoice': { AddInvoiceModal: () => null },
+    '../components/ExpensesPieChart': { PieChart: () => null },
+  };
+  instance.require = name => Object.hasOwn(deps, name) ? deps[name] : Module.prototype.require.call(instance, name);
+  require.extensions['.tsx'](instance, filename);
+  return renderToStaticMarkup(React.createElement(instance.exports.default));
+}
+
+test('Home shows today’s expense rows above the chart and keeps the month list', () => {
+  const today = dayjs().startOf('day');
+  const first = expense(1234.56, { id: 'first', invoiceCategory: 'Padaria', addDate: today.add(9, 'hour') });
+  const last = expense(3456.78, { id: 'last', invoiceCategory: 'Almoço', addDate: today.add(13, 'hour') });
+  const other = expense(0, { id: 'other', invoiceCategory: 'Outro dia', addDate: today.subtract(1, 'day') });
+  const markup = renderHome({ todaysExpenses: [first, last], invoices: [first, last, other] });
+  const sectionStart = markup.indexOf('>Gastos de hoje<');
+  const chartStart = markup.indexOf('>Gastos por dia<');
+  assert.ok(sectionStart >= 0 && chartStart > sectionStart);
+  assert.ok(markup.indexOf('>Despesas do mês<') > chartStart);
+  const dailySection = markup.slice(sectionStart, chartStart);
+  assert.match(dailySection, />Almoço<.*>Padaria</s);
+  assert.doesNotMatch(dailySection, /Outro dia|1\.234,56|3\.456,78/);
+});
+
+test('Home distinguishes an empty today from a selected month outside the current month', () => {
+  assert.match(renderHome(), /Nenhum gasto avulso hoje/);
+  const past = renderHome({ selectedMonth: dayjs().subtract(1, 'month') });
+  assert.doesNotMatch(past, /Gastos de hoje|Nenhum gasto avulso hoje/);
+  assert.match(past, />Gastos por dia</);
+});
